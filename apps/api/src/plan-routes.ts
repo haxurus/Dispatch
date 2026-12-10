@@ -8,6 +8,7 @@ import { panelAudit } from './audit.js';
 import { setBotBranding } from './discord.js';
 import { PlanError, changeGuildPlan, guildPlanUsage, guildTier, planStateSelect } from './plan-service.js';
 import { requireSuperMutation } from './super.js';
+import { operatorInfo } from './operator.js';
 import { superAdminAudit } from './super-audit.js';
 import { PAID_TIERS, configuredSkus, lastDiscordSync, parseSkus, storeLinks, syncDiscordPlans } from './discord-billing.js';
 
@@ -49,7 +50,8 @@ export function registerPlanRoutes(app: FastifyInstance) {
       contacts: { email: instance.contactEmail, discord: instance.contactDiscord, url: instance.contactUrl },
       plans: publicPlans(),
       currency: PLAN_CURRENCY,
-      discord: discordStore(instance.discordSkus)
+      discord: discordStore(instance.discordSkus),
+      operator: await operatorInfo()
     };
   };
   app.get('/api/public/info', { config: { rateLimit: false } }, async () => {
