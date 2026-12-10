@@ -1,13 +1,29 @@
 import { SiteFooter, SiteHeader } from './SiteChrome';
 import type { Locale } from '../i18n';
-import { CONTACT_EMAIL, REPO_URL } from '../site';
+import { REPO_URL } from '../site';
+import { loadOperator, type Operator } from './operator';
 
 type Section = { title: string; body: Array<string | string[]> };
 type Doc = { id: string; kicker: string; title: string; intro: string; sections: Section[] };
 
-const UPDATED = { it: '17 ottobre 2026', en: '17 October 2026' };
+const UPDATED = { it: '10 dicembre 2026', en: '10 December 2026' };
 
-const copy: Record<Locale, { kicker: string; title: string; intro: string; updated: string; toc: string; home: string; pricing: string; docs: Doc[] }> = {
+/** Who runs the service: legal name, brand and, when published, VAT number, address and PEC. */
+function operatorLines(o: Operator, locale: Locale) {
+  const it = locale === 'it';
+  const who = o.legalName ? `${o.legalName}${o.brandName ? ` (${o.brandName})` : ''}` : o.brandName ?? 'Haxurus';
+  const extra = [
+    o.vatNumber && `${it ? 'Partita IVA' : 'VAT number'}: ${o.vatNumber}`,
+    o.address && `${it ? 'Indirizzo' : 'Address'}: ${o.address}`,
+    o.pec && `PEC: ${o.pec}`
+  ].filter(Boolean).join('. ');
+  const contacts = it
+    ? `Contatto: ${o.contactEmail}. Richieste su privacy e dati personali: ${o.privacyEmail}.`
+    : `Contact: ${o.contactEmail}. Privacy and personal data requests: ${o.privacyEmail}.`;
+  return `${it ? `Il servizio ospitato di Dispatch è gestito da ${who} ("noi").` : `The hosted Dispatch service is operated by ${who} ("we").`} ${extra ? `${extra}. ` : ''}${contacts}`;
+}
+
+const copyFor = (o: Operator): Record<Locale, { kicker: string; title: string; intro: string; updated: string; toc: string; home: string; pricing: string; docs: Doc[] }> => ({
   en: {
     kicker: 'Legal',
     title: 'Privacy policy and terms of service',
@@ -24,7 +40,7 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
         intro: 'Dispatch is a Discord ticket and forms bot. It lets the members of a Discord server open support requests and fill in forms, and lets the server’s staff handle them.',
         sections: [
           { title: 'Who is responsible', body: [
-            `The hosted Dispatch service is operated by Haxurus ("we"). Contact: ${CONTACT_EMAIL}.`,
+            operatorLines(o, 'en'),
             'The administrators of each Discord server decide whether to add Dispatch and how to configure it; we process the data to provide the service to them. If you are a member of a server that uses Dispatch, you can also contact that server’s administrators.'
           ] },
           { title: 'Data we process', body: [
@@ -69,7 +85,7 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
             'We use only strictly necessary cookies: a session cookie when you sign in, a short-lived cookie that protects the Discord sign-in, and a cookie that remembers your language for one year. There are no analytics or advertising cookies.'
           ] },
           { title: 'Your rights', body: [
-            `You can ask to access, correct or delete your data, to restrict or object to its processing and to receive a copy of it, by writing to ${CONTACT_EMAIL}. You have the right to lodge a complaint with your data protection authority (in Italy, the Garante per la protezione dei dati personali).`,
+            `You can ask to access, correct or delete your data, to restrict or object to its processing and to receive a copy of it, by writing to ${o.privacyEmail}. You have the right to lodge a complaint with your data protection authority (in Italy, the Garante per la protezione dei dati personali).`,
             'Dispatch is meant for Discord users who meet Discord’s minimum age requirements.'
           ] },
           { title: 'Changes', body: [
@@ -114,7 +130,7 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
           ] },
           { title: 'Changes and governing law', body: [
             'We may update these terms; the date at the top of this page shows the latest version, and continuing to use the service means you accept it. These terms are governed by Italian law, without prejudice to the mandatory consumer protection rules of your country of residence.',
-            `Questions: ${CONTACT_EMAIL}.`
+            `Questions: ${o.contactEmail}.`
           ] }
         ]
       }
@@ -136,7 +152,7 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
         intro: 'Dispatch è un bot Discord per ticket e form. Permette ai membri di un server Discord di aprire richieste di supporto e compilare moduli, e allo staff del server di gestirle.',
         sections: [
           { title: 'Chi è responsabile', body: [
-            `Il servizio ospitato di Dispatch è gestito da Haxurus ("noi"). Contatto: ${CONTACT_EMAIL}.`,
+            operatorLines(o, 'it'),
             'Gli amministratori di ciascun server Discord decidono se aggiungere Dispatch e come configurarlo; noi trattiamo i dati per fornire loro il servizio. Se sei membro di un server che usa Dispatch puoi rivolgerti anche agli amministratori di quel server.'
           ] },
           { title: 'Quali dati trattiamo', body: [
@@ -181,7 +197,7 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
             'Usiamo solo cookie tecnici necessari: un cookie di sessione quando accedi, un cookie di breve durata che protegge l’accesso con Discord e un cookie che ricorda la lingua per un anno. Non ci sono cookie di statistica o pubblicità.'
           ] },
           { title: 'I tuoi diritti', body: [
-            `Puoi chiedere di accedere ai tuoi dati, rettificarli o cancellarli, limitarne od opporti al trattamento e riceverne una copia scrivendo a ${CONTACT_EMAIL}. Hai il diritto di presentare reclamo all’autorità di controllo (in Italia, il Garante per la protezione dei dati personali).`,
+            `Puoi chiedere di accedere ai tuoi dati, rettificarli o cancellarli, limitarne od opporti al trattamento e riceverne una copia scrivendo a ${o.privacyEmail}. Hai il diritto di presentare reclamo all’autorità di controllo (in Italia, il Garante per la protezione dei dati personali).`,
             'Dispatch è destinato agli utenti Discord che rispettano l’età minima richiesta da Discord.'
           ] },
           { title: 'Modifiche', body: [
@@ -226,13 +242,13 @@ const copy: Record<Locale, { kicker: string; title: string; intro: string; updat
           ] },
           { title: 'Modifiche e legge applicabile', body: [
             'Possiamo aggiornare questi termini; la data in alto indica la versione in vigore e continuare a usare il servizio significa accettarla. Questi termini sono regolati dalla legge italiana, fatte salve le norme inderogabili a tutela dei consumatori del Paese di residenza.',
-            `Domande: ${CONTACT_EMAIL}.`
+            `Domande: ${o.contactEmail}.`
           ] }
         ]
       }
     ]
   }
-};
+});
 
 const slug = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -242,8 +258,8 @@ function Paragraphs({ body }: { body: Section['body'] }) {
     : <p key={index}>{item}</p>)}</>;
 }
 
-export default function LegalPage({ locale }: { locale: Locale }) {
-  const c = copy[locale];
+export default async function LegalPage({ locale }: { locale: Locale }) {
+  const c = copyFor(await loadOperator())[locale];
   return (
     <main className="public-site" lang={locale}>
       <SiteHeader
